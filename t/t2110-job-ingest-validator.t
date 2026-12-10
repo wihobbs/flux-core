@@ -216,4 +216,22 @@ test_expect_success 'job-ingest: require-instance min size can use config' '
 	test_must_fail flux proxy $jobid flux run -N4 hostname 2>config.err &&
 	grep "Direct job submission disabled for jobs >= 4" config.err
 '
+test_expect_success 'queue_access validator denies a configured queue' '
+	host=$(hostname -s) &&
+	flux run --dry-run --queue=debug hostname \
+	   | test_must_fail flux job-validator --jobspec-only \
+	     --plugins=queue_access --queue-deny=$host:debug
+'
+test_expect_success 'queue_access validator allowlist permits configured queue' '
+	host=$(hostname -s) &&
+	flux run --dry-run --queue=debug hostname \
+	   | flux job-validator --jobspec-only \
+	     --plugins=queue_access --queue-allow=$host:debug
+'
+test_expect_success 'queue_access validator enforces allowlist' '
+	host=$(hostname -s) &&
+	flux run --dry-run --queue=batch hostname \
+	   | test_must_fail flux job-validator --jobspec-only \
+	     --plugins=queue_access --queue-allow=$host:debug
+'
 test_done

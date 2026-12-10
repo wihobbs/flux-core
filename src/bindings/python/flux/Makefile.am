@@ -57,10 +57,12 @@ nobase_fluxpy_PYTHON = \
 	job/validator/plugins/jobspec.py \
 	job/validator/plugins/feasibility.py \
 	job/validator/plugins/require-instance.py \
+	job/validator/plugins/queue_access.py \
 	job/frobnicator/__init__.py \
 	job/frobnicator/frobnicator.py \
 	job/frobnicator/plugins/defaults.py \
 	job/frobnicator/plugins/constraints.py \
+	job/frobnicator/plugins/override_defaults.py \
 	sdexec/__init__.py \
 	sdexec/map.py \
 	resource/__init__.py \
