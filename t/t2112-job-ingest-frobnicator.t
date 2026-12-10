@@ -205,5 +205,52 @@ test_expect_success 'defaults plugin requires queue if configured' '
 	    > nodefaultnojob.out &&
 	jq -e ".errstr == \"no queue specified\"" <nodefaultnojob.out
 '
+test_expect_success 'override_defaults plugin supports command line overrides' '
+	host=$(hostname -s) &&
+	cat <<-EOF >conf.d/conf.toml &&
+	[policy.jobspec.defaults.system]
+	queue = "debug"
+	duration = "1h"
+	[queues.debug]
+	[queues.batch]
+	EOF
+	flux config reload &&
+	flux run --env=-* --dry-run hostname \
+	   | flux job-frobnicator --jobspec-only \
+	     --plugins=defaults,override_defaults \
+	     --override-queue=$host:batch --override-duration=$host:30m \
+	   > override-cli.out &&
+	jq -e ".data.attributes.system.queue == \"batch\"" <override-cli.out &&
+	jq -e ".data.attributes.system.duration == 1800" <override-cli.out
+'
+test_expect_success 'override_defaults plugin does not replace explicit values' '
+	host=$(hostname -s) &&
+	flux run --env=-* --dry-run --queue=debug --time-limit=1h hostname \
+	   | flux job-frobnicator --jobspec-only \
+	     --plugins=defaults,override_defaults \
+	     --override-queue=$host:batch --override-duration=$host:30m \
+	   > override-explicit.out &&
+	jq -e ".data.attributes.system.queue == \"debug\"" <override-explicit.out &&
+	jq -e ".data.attributes.system.duration == 3600" <override-explicit.out
+'
+test_expect_success 'override_defaults plugin supports TOML configuration' '
+	host=$(hostname -s) &&
+	cat <<-EOF >conf.d/conf.toml &&
+	[policy.jobspec.defaults.system]
+	queue = "debug"
+	duration = "1h"
+	[queues.debug]
+	[queues.batch]
+	[ingest.frobnicator.override-defaults]
+	"$host" = { queue = "batch", duration = "45m" }
+	EOF
+	flux config reload &&
+	flux run --env=-* --dry-run hostname \
+	   | flux job-frobnicator --jobspec-only \
+	     --plugins=defaults,override_defaults \
+	   > override-toml.out &&
+	jq -e ".data.attributes.system.queue == \"batch\"" <override-toml.out &&
+	jq -e ".data.attributes.system.duration == 2700" <override-toml.out
+'
 
 test_done
